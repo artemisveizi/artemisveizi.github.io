@@ -3,9 +3,9 @@ title: Artemis Veizi
 author: Artemis Veizi
 email: aveizi@stanford.edu
 description: >-
-  Artemis Veizi — M.S. Computer Science (AI) student at Stanford and Silicon
-  Validation Engineer at Apple. Research and projects in machine learning,
-  AI evaluation, and optimization.
+  Artemis Veizi — Machine Learning Research Group (MLX) at Apple and M.S.
+  Computer Science (AI) student at Stanford. Focused on machine learning
+  efficiency and evaluation.
 url: "https://artemisveizi.github.io"
 baseurl: ""
 
@@ -54,8 +54,20 @@ sass:
 
 # Navigation: pages listed in the header, in order
 header_pages:
-  - research-projects.md
-  - cv.md
+  - notes.md
+
+# Notes collection (research notes, rough ideas, and prior work)
+collections:
+  notes:
+    output: true
+    permalink: /notes/:name/
+
+defaults:
+  - scope:
+      path: ""
+      type: "notes"
+    values:
+      layout: note
 
 # Exclude from processing
 exclude:
@@ -63,6 +75,3 @@ exclude:
   - Gemfile.lock
   - README.md
   - vendor
-  # Node test harnesses — they drive assets/js/pool.js headlessly and have no
-  # business being served. Without this Jekyll copies them into _site.
-  - test

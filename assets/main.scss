@@ -17,8 +17,8 @@
 // l*z statistic, and the comparison operators) come from Latin Modern Math via
 // unicode-range below — same design, so the join is invisible.
 //
-// Licences: CMU Serif and Fraktur Quote under the SIL Open Font License, Latin
-// Modern under the GUST Font License; the notices are embedded in the files.
+// Licences: CMU Serif under the SIL Open Font License, Latin Modern under the
+// GUST Font License; the notices are embedded in the files.
 // ---------------------------------------------------------------------------
 
 // Overrides for minima's defaults. These MUST come before the @import, since
@@ -112,16 +112,6 @@ $base-line-height: 1.65;
   src: url("fonts/lm-sans-bolditalic.woff") format("woff");
   font-weight: 700;
   font-style: italic;
-  font-display: swap;
-}
-
-/* Fraktur, for the pool table's end card only. Subset to the 33 characters of
-   the quote (14KB), and only fetched if someone clears the table. */
-@font-face {
-  font-family: "Fraktur Quote";
-  src: url("fonts/fraktur-quote.woff") format("woff");
-  font-weight: 400;
-  font-style: normal;
   font-display: swap;
 }
 
@@ -298,366 +288,6 @@ $h4-size: 1.1;    // 19.8px
   vertical-align: -0.278em;
 }
 
-// --- pool table ------------------------------------------------------------
-// Sits past the bottom of the home page. See assets/js/pool.js.
-
-/* The invitation belongs to the foot of the page, not to the paragraph above
-   it. It is positioned against the footer rather than the viewport, so every
-   length here is fixed: a vh-based gap would drift with window height.
-
-   Three parts:
-
-   1. padding-bottom, the standoff from the footer. This is the measurement that
-      matters and the one held constant: it plus `.page-content`'s own 30px is
-      the whole gap, on every screen size.
-
-   2. padding-top, a floor on the gap above, for when the page already overflows
-      and there is no slack to hand out.
-
-   3. margin-top: auto, which banks whatever slack is left once the content is
-      placed. It only bites on a window taller than the page, and it moves the
-      invitation and the footer together — so (1) survives it.
-
-   Hence padding for the fixed gaps and margin for the slack: an auto margin
-   overwrites a margin floor, but composes with padding.
-
-   minima gets the flex chain started but does not finish it: its `body` is a
-   flex column with `min-height: 100vh`, and `.page-content` carries `flex: 1`.
-   That makes `.page-content` a flex *item* of the body, not a flex *container*,
-   so its own child cannot grow into it. Both rules below are needed. */
-.page-content {
-  display: flex;
-  flex-direction: column;
-}
-
-.page-content > .wrapper {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  /* Width has to be stated, because minima centres this wrapper with auto side
-     margins and an auto margin on a flex item's cross axis switches off stretch,
-     so it would shrink to the intrinsic width of its contents (and the CV page,
-     one <object>, would collapse).
-
-     Stated in border-box, which is why max-width is restated too. minima's
-     max-width is a content-box 740px, so `width: 100%` under content-box would
-     add the 30px side padding on top and overflow a phone. Under border-box,
-     `max-width: $content-width` is 800px total: the same 740px of content. */
-  box-sizing: border-box;
-  width: 100%;
-  max-width: $content-width;
-}
-
-// Safe to flex: minima's reset zeroes margin on every block element and styles
-// only margin-bottom, so no pair of siblings here was relying on margin
-// collapsing, and switching to flex layout costs nothing in vertical rhythm.
-.home {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.pool-reveal {
-  padding-top: $spacing-unit * 3;
-  padding-bottom: $spacing-unit * 2;
-  margin-top: auto;
-}
-
-.pool-hint {
-  position: relative;
-  display: block;
-  margin: 0 auto;
-  padding: 0.4em 0.9em 0.55em;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  font-family: $sans-font-family;
-  font-size: $small-font-size;
-  letter-spacing: 0.04em;
-  // Text is full-strength ink, faded by opacity, so pushing further down reads
-  // as the words *darkening* rather than a grey shifting tone. --reveal is set
-  // by pool.js as the reader scrolls past the end of the page. Scrolling only
-  // darkens it; clicking is what actually opens the table.
-  color: $text-color;
-  opacity: 0;
-  transition: opacity 0.5s ease, letter-spacing 0.4s ease;
-
-  &.is-visible { opacity: calc(0.22 + 0.78 * var(--reveal, 0)); }
-
-  // Hover and keyboard focus both bring it to full strength. Focus matters:
-  // without it someone tabbing here would land on an invisible button.
-  &:hover,
-  &:focus-visible { opacity: 1; }
-
-  &:focus-visible {
-    outline: 1px solid $grey-color;
-    outline-offset: 3px;
-    border-radius: 3px;
-  }
-
-  // Fully teased. Since no amount of further scrolling does anything, say so:
-  // solid ink, a complete underline, and a little more tracking so it reads as
-  // an invitation waiting to be taken.
-  &.is-ready {
-    opacity: 1;
-    letter-spacing: 0.08em;
-
-    &::after { opacity: 0.85; }
-  }
-
-  &.is-open { display: none; }
-
-  // A rule that fills left-to-right with the same progress. Opacity alone is
-  // easy to miss; a line that visibly grows is unambiguous feedback.
-  &::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 0.15em;
-    transform: translateX(-50%);
-    height: 1px;
-    width: calc(var(--reveal, 0) * 78%);
-    background: currentColor;
-    opacity: 0.5;
-    transition: opacity 0.4s ease;
-  }
-}
-
-.pool-hint-arrow {
-  display: inline-block;
-  animation: pool-nudge 1.8s ease-in-out infinite;
-}
-
-@keyframes pool-nudge {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(0.22em); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pool-hint-arrow { animation: none; }
-}
-
-// The panel is its own full-viewport space rather than a block in the column,
-// so it breaks out of minima's centred wrapper to the full window width.
-.pool {
-  position: relative;
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
-  overflow: hidden;
-
-  // No backdrop: the page stays white and the table sits on it, so it reads as
-  // emerging from the page rather than opening a separate dark room.
-
-  // Deliberately not transitioned: animating the height would move the scroll
-  // target while the page scrolls toward it. The height snaps (invisibly, below
-  // the fold) and the eased scroll in pool.js carries the motion instead.
-  &.is-collapsed {
-    height: 0;
-  }
-
-  &.is-open {
-    height: 100svh;
-    margin-top: $spacing-unit;
-  }
-
-  // Closing is eased, unlike opening. There's no programmatic scroll competing
-  // with it here, and easing the height down means the browser's scroll clamp
-  // happens gradually rather than snapping the page. Declared after .is-open
-  // so it wins at equal specificity.
-  &.is-leaving {
-    height: 0;
-    margin-top: $spacing-unit;
-    transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-}
-
-.pool-stage {
-  position: relative;
-  box-sizing: border-box;
-  // svh rather than vh so mobile browser chrome doesn't crop the table
-  height: 100svh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6em;
-  padding: $spacing-unit * 0.5;
-}
-
-.pool-canvas {
-  display: block;
-  // border-radius is set by pool.js on every resize, to exactly the radius the
-  // rail is painted with. A fixed value here would make the shadow trace a
-  // squarer outline than the table, showing pale notches at the corners.
-  // Diffuse rather than heavy — on white, a dark shadow reads as grime. This is
-  // what lifts the table off the page.
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
-  cursor: crosshair;
-  touch-action: none;
-}
-
-.pool-back {
-  position: absolute;
-  top: $spacing-unit * 0.5;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 2.4em;
-  height: 2.4em;
-  border: 1px solid $grey-color-light;
-  border-radius: 50%;
-  background: $background-color;
-  color: $grey-color;
-  font-size: $small-font-size;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-
-  &:hover {
-    background: $grey-color-light;
-    border-color: $grey-color;
-    color: $text-color;
-  }
-}
-
-.pool-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  gap: 1.1em;
-  margin: 0;
-  font-family: $sans-font-family;
-  font-size: $small-font-size;
-  color: $grey-color;
-}
-
-.pool-rerack {
-  border: 0;
-  padding: 0;
-  background: none;
-  cursor: pointer;
-  font: inherit;
-  color: $grey-color;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-
-  &:hover { color: $text-color; }
-}
-
-// The table settles in as the page glides down: a slow fade with a little
-// upward drift, staggered so the cloth arrives before its controls.
-.pool-canvas,
-.pool-meta,
-.pool-back {
-  opacity: 0;
-  transition: opacity 1s cubic-bezier(0.22, 0.61, 0.36, 1),
-              transform 1s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.pool-canvas {
-  transform: translateY(22px) scale(0.985);
-  transition-delay: 0.1s;
-}
-
-.pool-meta   { transform: translateY(12px); transition-delay: 0.42s; }
-.pool-back   { transform: translate(-50%, -10px); transition-delay: 0.58s; }
-
-.pool.is-arriving {
-  .pool-canvas { opacity: 1; transform: none; }
-  .pool-meta   { opacity: 1; transform: none; }
-  .pool-back   { opacity: 1; transform: translateX(-50%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pool-canvas,
-  .pool-meta,
-  .pool-back {
-    transition: none;
-    opacity: 1;
-    transform: none;
-  }
-  .pool-back { transform: translateX(-50%); }
-}
-
-// On a short or narrow screen the caption competes with the table for space.
-@media screen and (max-width: 600px), screen and (max-height: 520px) {
-  .pool-hintline { display: none; }
-}
-
-// --- pool: the end card ----------------------------------------------------
-
-/* Shown when every object ball is down: an iris (in the manner of the Looney
-   Tunes sign-off) opening onto a dark card with the quote lettered on it.
-
-   The iris is a clip-path circle rather than an opacity fade, so before it runs
-   the card is genuinely absent rather than merely transparent. 76% is the number
-   that just covers the panel: a percentage radius resolves against
-   sqrt(w^2 + h^2) / sqrt(2), so covering the corners needs sqrt(2)/2 = 70.7%. */
-.pool-curtain {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: $spacing-unit;
-  background: #0a0d0a;
-  opacity: 0;
-  pointer-events: none;
-  -webkit-clip-path: circle(0%);
-  clip-path: circle(0%);
-  transition: -webkit-clip-path 1.15s cubic-bezier(0.3, 0, 0.2, 1),
-              clip-path 1.15s cubic-bezier(0.3, 0, 0.2, 1),
-              opacity 0.3s ease;
-}
-
-.pool.is-cleared .pool-curtain {
-  opacity: 1;
-  pointer-events: auto;
-  -webkit-clip-path: circle(76%);
-  clip-path: circle(76%);
-}
-
-.pool-quote {
-  margin: 0;
-  padding: 0 $spacing-unit;
-  border: 0;                        // minima gives blockquote a left rule
-  font-family: "Fraktur Quote", "CMU Serif", Georgia, serif;
-  font-style: normal;               // and italics, which Fraktur has no use for
-  // Fluid, because the card is a full viewport and five lines of Fraktur need
-  // the room without overflowing a phone.
-  font-size: calc(15px + 0.62vw);
-  line-height: 1.55;
-  letter-spacing: 0.01em;
-  text-align: center;
-  color: #f2ead6;
-}
-
-.pool-again {
-  border: 0;
-  padding: 0;
-  background: none;
-  cursor: pointer;
-  font-family: $sans-font-family;
-  font-size: $small-font-size;
-  letter-spacing: 0.04em;
-  color: rgba(242, 234, 214, 0.62);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  transition: color 0.2s ease;
-
-  &:hover,
-  &:focus-visible { color: #f2ead6; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pool-curtain { transition: none; }
-}
-
 // --- intro photo -----------------------------------------------------------
 // The heading and bio sit in one column with the photo beside them, and the
 // photo's height matches that column exactly. Because the source is a fixed
@@ -767,52 +397,184 @@ $h4-size: 1.1;    // 19.8px
   }
 }
 
-// Featured project shown in its own bordered card, so it stands apart from
-// the bio above and the contact line below without needing horizontal rules.
-.featured-card {
-  border: 1px solid $grey-color-light;
-  border-radius: 20px;
-  // `* 0.5` rather than `/ 2`: Dart Sass deprecated slash-as-division.
-  padding: $spacing-unit * 0.5 $spacing-unit;
-  // `lighten()` rather than `color.adjust()`: identical result, but the module
-  // system doesn't exist in the Ruby Sass that GitHub Pages compiles with.
-  background-color: lighten($grey-color-light, 8%);
+// --- home: recent notes ----------------------------------------------------
 
-  > :first-child {
-    margin-top: 0;
-  }
+.home-notes {
+  margin-top: $spacing-unit * 1.5;
+  margin-bottom: $spacing-unit * 1.25;
+  padding-top: $spacing-unit;
+  border-top: 1px solid $grey-color-light;
+}
 
-  > :last-child {
+.home-notes-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: $spacing-unit * 0.5;
+
+  h2 {
+    @include relative-font-size($h3-size);
     margin-bottom: 0;
   }
 }
 
-// --- CV --------------------------------------------------------------------
+.home-notes-all {
+  font-family: $sans-font-family;
+  font-size: $small-font-size;
+  color: $grey-color;
 
-/* The CV is a document, not prose. The 740px measure that suits body text puts a
-   letter page at about 87 DPI, which is legible but mean — so break out of the
-   column to a comfortable reading width, and take the height from the window so a
-   tall screen shows more of the page instead of the same letterbox. */
-.cv-frame {
-  // Same full-bleed as the pool panel — break out of the centred column to the
-  // window, then centre the document inside that.
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
-  display: flex;
-  justify-content: center;
-  /* Gutter so the document never sits flush against the window edge on a screen
-     only a little wider than it. border-box, or the padding would be added on
-     top of the 100vw and put a horizontal scrollbar on the page. */
-  box-sizing: border-box;
-  padding: 0 $spacing-unit * 0.5;
+  &:visited { color: $grey-color; }
+  &:hover { color: $text-color; }
 }
 
-.cv-embed {
-  display: block;
-  width: 100%;
-  max-width: 1000px;
-  height: 85vh;
-  min-height: 620px;
+.home-notes-list {
+  list-style: none;
+  margin-left: 0;
+  margin-bottom: 0;
+}
+
+.home-note-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3em 1.25em;
+  flex-wrap: wrap;
+  padding: 0.45em 0;
+}
+
+.home-note-title {
+  flex: 1 1 260px;
+  color: $text-color;
+
+  &:visited { color: $text-color; }
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+// --- notes -----------------------------------------------------------------
+
+.notes-intro,
+.notes-empty {
+  color: $grey-color;
+  margin-bottom: $spacing-unit;
+}
+
+.notes-list {
+  list-style: none;
+  margin-left: 0;
+}
+
+.note-item {
+  padding: $spacing-unit * 0.75 0;
+  border-top: 1px solid $grey-color-light;
+
+  &:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+
+.note-item-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4em 1.25em;
+  flex-wrap: wrap;
+}
+
+.note-item-title {
+  flex: 1 1 260px;
+  font-family: $sans-font-family;
+  font-weight: 600;
+  @include relative-font-size(1.08);
+  line-height: 1.35;
+  color: $text-color;
+
+  &:visited { color: $text-color; }
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.note-item-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55em;
+  flex-shrink: 0;
+  font-family: $sans-font-family;
+  font-size: $small-font-size;
+  color: $grey-color;
+  white-space: nowrap;
+}
+
+.note-kind {
+  font-family: $sans-font-family;
+  font-size: 0.78em;
+  letter-spacing: 0.03em;
+  color: $grey-color;
   border: 1px solid $grey-color-light;
   border-radius: 3px;
+  padding: 0.08em 0.45em;
+  line-height: 1.4;
+}
+
+.note-item-summary {
+  margin-top: 0.4em;
+  margin-bottom: 0;
+}
+
+.note-item-links {
+  margin-top: 0.35em;
+  margin-bottom: 0;
+  font-family: $sans-font-family;
+  font-size: $small-font-size;
+  color: $grey-color;
+}
+
+.note-header {
+  margin-bottom: $spacing-unit;
+}
+
+.note-title {
+  @include relative-font-size($h2-size);
+  line-height: 1.25;
+  margin-bottom: 0.35em;
+
+  @include media-query($on-laptop) {
+    @include relative-font-size($h2-size - 0.125);
+  }
+}
+
+.note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em 0.8em;
+  margin-bottom: 0;
+  font-family: $sans-font-family;
+  font-size: $small-font-size;
+  color: $grey-color;
+}
+
+.note-back {
+  margin-top: $spacing-unit * 1.5;
+  padding-top: $spacing-unit * 0.75;
+  border-top: 1px solid $grey-color-light;
+  font-family: $sans-font-family;
+  font-size: $small-font-size;
+}
+
+// Match KaTeX's optical scale to Computer Modern Serif (default 1.21em assumes
+// a taller sans x-height) and keep wide display equations from overflowing mobile.
+.note .katex {
+  font-size: 1.05em;
+}
+
+.note .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
 }
